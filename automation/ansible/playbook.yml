@@ -1,0 +1,66 @@
+---
+- name: Install and configure Self-hosted Sentry
+  hosts: all
+  become: yes
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+    
+    - name: Install dependencies
+      apt:
+        name:
+          - apt-transport-https
+          - ca-certificates
+          - curl
+          - software-properties-common
+          - git
+        state: present
+        update_cache: true
+   
+    - name: Add Docker’s official GPG key
+      apt_key:
+        url: https://download.docker.com/linux/ubuntu/gpg
+        state: present
+   
+    - name: Add Docker repository
+      apt_repository:
+        repo: deb https://download.docker.com/linux/ubuntu focal stable
+        state: present
+   
+    - name: Install Docker and Docker Compose
+      apt:
+        name: 
+          - docker-ce
+          - docker-compose-plugin
+        state: latest
+        update_cache: true
+
+    - name: Ensure Docker is running
+      service:
+        name: docker
+        state: started
+        enabled: yes
+
+    - name: Clone Sentry repository
+      git:
+        repo: https://github.com/getsentry/self-hosted.git
+        dest: /opt/sentry
+        version: "24.1.0"
+        update: yes
+        force: yes
+    
+    - name: Run Sentry installation script
+      command: ./install.sh --skip-user-prompt --skip-user-creation --no-report-self-hosted-issues --skip-commit-check --skip-sse42-requirements
+      args:
+        chdir: /opt/sentry
+      environment:
+        SKIP_USER_CREATION: "1"
+        SENTRY_SKIP_MIN_HARDWARE_CHECK: "1"
+      
+    - name: Start Sentry using Docker Compose
+      command: docker compose up -d --wait
+      args:
+        chdir: /opt/sentry
+      ignore_errors: yes # Flag needed since a non critical error is thrown, but sentry starts correctly

@@ -1,0 +1,3 @@
+# Run the log rotation script every day at midnight
+# Standard: Minute Hour Day Month Day_of_Week
+0 0 * * * /usr/local/bin/log_rotation.sh >> /var/log/log_rotation.log 2>&1
